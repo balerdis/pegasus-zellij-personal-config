@@ -20,6 +20,22 @@ The `plugins/pegasus-tab-bar` Rust plugin replaces only the built-in `tab-bar` a
 
 `pegasus-zellij-state` remains independent: it owns the OpenCode-to-Zellij runtime updates that produce labels such as `OC | working (1)`. This repository only displays those existing names.
 
+## Guarded Ctrl+D
+
+`Ctrl d` is bound to the `pegasus-eof-guard` plugin instead of going straight to the pane. With more than one terminal pane in the session, the plugin passes the key on to the focused pane, so it behaves as usual. On the last terminal pane it detaches the client instead, so the session and whatever runs in it stay alive. `Alt w` closes the focused pane, the last one included, for when ending the session is the intent.
+
+The plugin runs in the background, loaded once per session through `load_plugins`. It needs `ReadApplicationState`, `ChangeApplicationState` and `WriteToStdin`; `install.sh` builds it, installs it and grants those permissions before it installs `config.kdl`, because with the binding active and the permissions missing `Ctrl d` does nothing and Zellij opens a permission prompt.
+
+Limits: in locked mode `Ctrl d` is not guarded; a session opened before the binding was added detaches on its first `Ctrl d` and shows the plugin in a pane.
+
+Checks:
+
+```bash
+cargo test --manifest-path plugins/pegasus-eof-guard/Cargo.toml
+python3 scripts/tests/test_grant_pegasus_eof_guard_permission.py
+python3 scripts/tests/eof_guard_e2e.py plugins/pegasus-eof-guard/target/wasm32-wasip1/release/pegasus-eof-guard.wasm <scratch dir>
+```
+
 ## Rust prerequisite
 
 The installer builds the plugin locally. It requires Rust, Cargo, and the `wasm32-wasip1` target. Zellij 0.44.3 documents the older target name `wasm32-wasi`; current Rust toolchains provide its WASI Preview 1 replacement as `wasm32-wasip1`, which is the target used by this repository.

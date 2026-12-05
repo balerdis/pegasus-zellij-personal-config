@@ -11,6 +11,9 @@ backup_root=$target_dir/backups/pegasus-zellij-personal-config
 plugin_builder=$repo_root/scripts/build-pegasus-tab-bar.sh
 plugin_source=$repo_root/plugins/pegasus-tab-bar/target/wasm32-wasip1/release/pegasus-tab-bar.wasm
 permission_granter=$repo_root/scripts/grant-pegasus-tab-bar-permission.py
+eof_guard_builder=$repo_root/scripts/build-pegasus-eof-guard.sh
+eof_guard_source=$repo_root/plugins/pegasus-eof-guard/target/wasm32-wasip1/release/pegasus-eof-guard.wasm
+eof_guard_granter=$repo_root/scripts/grant-pegasus-eof-guard-permission.py
 zellij_cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/zellij
 permissions_cache=$zellij_cache_dir/permissions.kdl
 
@@ -244,6 +247,13 @@ if [ ! -x "$permission_granter" ]; then
     exit 1
 fi
 
+for eof_guard_tool in "$eof_guard_builder" "$eof_guard_granter"; do
+    if [ ! -x "$eof_guard_tool" ]; then
+        printf 'Missing or non-executable EOF guard tool: %s\n' "$eof_guard_tool" >&2
+        exit 1
+    fi
+done
+
 mapfile -t tab_bar_location < <(read_tab_bar_location)
 if [ "${#tab_bar_location[@]}" -ne 2 ]; then
     printf 'Could not derive the tab-bar file: location from config.kdl\n' >&2
@@ -275,6 +285,27 @@ else
 fi
 
 run mkdir -p "$target_dir" "$target_themes_dir" "$target_plugins_dir"
+
+# The EOF guard goes in before config.kdl: the configuration binds Ctrl+D to
+# it, and without the plugin and its permissions in place Ctrl+D does nothing
+# and Zellij opens a permission prompt instead.
+eof_guard_target=$target_plugins_dir/pegasus-eof-guard.wasm
+if [ "$dry_run" -eq 1 ]; then
+    log "DRY RUN: build plugin with $eof_guard_builder"
+else
+    "$eof_guard_builder"
+    if [ ! -f "$eof_guard_source" ]; then
+        printf 'Plugin build did not produce: %s\n' "$eof_guard_source" >&2
+        exit 1
+    fi
+fi
+install_file "$eof_guard_source" "$eof_guard_target"
+invalidate_plugin_cache "$zellij_cache_dir/file:$eof_guard_target/plugin_cache"
+if [ "$dry_run" -eq 1 ]; then
+    log "Would grant ReadApplicationState, ChangeApplicationState and WriteToStdin: $eof_guard_target -> $permissions_cache"
+else
+    "$eof_guard_granter" --cache "$permissions_cache" --plugin-path "$eof_guard_target"
+fi
 
 install_file "$repo_root/config/config.kdl" "$target_dir/config.kdl"
 

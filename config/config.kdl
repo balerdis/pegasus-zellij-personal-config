@@ -198,6 +198,14 @@ keybinds {
         bind "Alt ]" { NextSwapLayout; }
         bind "Alt p" { TogglePaneInGroup; }
         bind "Alt Shift p" { ToggleGroupMarking; }
+        // Ctrl+D goes to the focused pane, except on the last terminal pane of
+        // the session, where the pegasus-eof-guard plugin detaches instead.
+        bind "Ctrl d" {
+            MessagePlugin "file:/home/serg/.config/zellij/plugins/pegasus-eof-guard.wasm" {
+                name "guarded_eof"
+            }
+        }
+        bind "Alt w" { CloseFocus; }
     }
     shared_except "normal" "locked" {
         bind "Enter" "Esc" { SwitchToMode "Normal"; }
@@ -248,6 +256,7 @@ plugins {
 // Plugins to load in the background when a new session starts
 load_plugins {
     "zellij:link"
+    "file:/home/serg/.config/zellij/plugins/pegasus-eof-guard.wasm"
     // "file:/path/to/my-plugin.wasm"
     // "https://example.com/my-plugin.wasm"
 }
