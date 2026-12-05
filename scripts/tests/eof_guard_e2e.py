@@ -364,6 +364,59 @@ class Harness:
     def scenario_guarded_tabs(self) -> None:
         self.guarded_eof_with_a_second_terminal("guarded/tabs", "eg2", "new-tab")
 
+    def scenario_binding_added_to_an_open_session(self) -> None:
+        """The key is bound while a session is already open, as when the
+        configuration is updated under a running Zellij. The plugin was not
+        loaded when the session started, so Zellij launches it, in a pane, on
+        the first Ctrl+D; it must not stay on the screen."""
+        label, name = "late-binding", "el"
+        config = self.guard_config_dir.parent / "late"
+        config.mkdir(parents=True, exist_ok=True)
+        guarded = (self.guard_config_dir / "config.kdl").read_text(encoding="utf-8")
+        control = (self.control_config_dir / "config.kdl").read_text(encoding="utf-8")
+        (config / "config.kdl").write_text(control, encoding="utf-8")
+        client, first_shell = self.start_session(label, name, config)
+
+        (config / "config.kdl").write_text(guarded, encoding="utf-8")
+        self.pump_all(self.settle)
+        self.action(name, config, "new-pane")
+        self.expect(
+            f"{label}: new-pane gives 2 shells",
+            name,
+            client,
+            lambda: client.alive() and len(self.shells(name)) == 2,
+        )
+        both = self.shells(name)
+
+        client.send(CTRL_D)
+        self.expect(
+            f"{label}: first Ctrl+D launches the plugin and detaches, both shells survive",
+            name,
+            client,
+            lambda: not client.alive() and self.session_active(name) and self.shells(name) == both,
+        )
+
+        client = self.start(name, config, "attach", name)
+
+        def plugin_has_no_pane() -> bool:
+            layout = self.zellij_run(config, "-s", name, "action", "dump-layout").stdout
+            return client.alive() and "plugin location" in layout and self.wasm.name not in layout
+
+        self.expect(
+            f"{label}: after re-attach the plugin has no pane in the layout",
+            name,
+            client,
+            plugin_has_no_pane,
+        )
+
+        client.send(CTRL_D)
+        self.expect(
+            f"{label}: next Ctrl+D with 2 terminal panes closes the focused one",
+            name,
+            client,
+            lambda: client.alive() and self.shells(name) == [first_shell],
+        )
+
     def scenario_control(self) -> None:
         label, name = "control", "ec"
         client, _ = self.start_session(label, name, self.control_config_dir)
@@ -393,7 +446,12 @@ class Harness:
     def run(self) -> int:
         self.prepare()
         self.cleanup()
-        scenarios = (self.scenario_guarded_panes, self.scenario_guarded_tabs, self.scenario_control)
+        scenarios = (
+            self.scenario_guarded_panes,
+            self.scenario_guarded_tabs,
+            self.scenario_binding_added_to_an_open_session,
+            self.scenario_control,
+        )
         try:
             for scenario in scenarios:
                 try:

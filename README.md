@@ -26,7 +26,7 @@ The `plugins/pegasus-tab-bar` Rust plugin replaces only the built-in `tab-bar` a
 
 The plugin runs in the background, loaded once per session through `load_plugins`. It needs `ReadApplicationState`, `ChangeApplicationState` and `WriteToStdin`; `install.sh` builds it, installs it and grants those permissions before it installs `config.kdl`, because with the binding active and the permissions missing `Ctrl d` does nothing and Zellij opens a permission prompt.
 
-Limits: in locked mode `Ctrl d` is not guarded; a session opened before the binding was added detaches on its first `Ctrl d` and shows the plugin in a pane.
+Limits: in locked mode `Ctrl d` is not guarded; in a session opened before the binding was added, the first `Ctrl d` launches the plugin, which hides itself, and detaches whatever the number of panes; from then on it behaves as described.
 
 Checks:
 

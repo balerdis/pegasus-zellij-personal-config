@@ -30,7 +30,7 @@ impl ZellijPlugin for PegasusEofGuard {
         // end-of-file for the shell nor a detach. The permissions are therefore
         // granted, with scripts/grant-pegasus-eof-guard-permission.py, before the
         // configuration that binds the key is activated.
-        subscribe(&[EventType::PaneUpdate]);
+        subscribe(&[EventType::PaneUpdate, EventType::PermissionRequestResult]);
         request_permission(&[
             PermissionType::ReadApplicationState,
             PermissionType::ChangeApplicationState,
@@ -39,6 +39,12 @@ impl ZellijPlugin for PegasusEofGuard {
     }
 
     fn update(&mut self, event: Event) -> bool {
+        // In a session opened before the key was bound, the first Ctrl+D makes
+        // Zellij launch this plugin in a tiled pane of its own. It has nothing
+        // to show, so it takes itself off the screen and keeps running.
+        if let Event::PermissionRequestResult(PermissionStatus::Granted) = event {
+            hide_self();
+        }
         if let Event::PaneUpdate(manifest) = event {
             let panes = manifest.panes.values().flatten().map(|pane| PaneKind {
                 is_plugin: pane.is_plugin,
@@ -50,6 +56,7 @@ impl ZellijPlugin for PegasusEofGuard {
     }
 
     fn pipe(&mut self, pipe_message: PipeMessage) -> bool {
+        hide_self();
         match action_for_message(&pipe_message.name, self.terminal_panes) {
             Some(EofAction::ForwardEof) => write(vec![EOF_BYTE]),
             Some(EofAction::Detach) => detach(),
