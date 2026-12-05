@@ -1,0 +1,10 @@
+[package]
+name = "pegasus-eof-guard"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# The decision logic in src/lib.rs has no dependencies, so the host unit tests
+# build without the wasm target and without compiling zellij-tile.
+[target.'cfg(target_family = "wasm")'.dependencies]
+zellij-tile = "=0.44.3"
