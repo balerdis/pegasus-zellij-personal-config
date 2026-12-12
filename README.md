@@ -50,6 +50,15 @@ Checks:
 python3 scripts/tests/test_resurrect_command_hook.py
 ```
 
+## Testing without touching live sessions
+
+Never attach to, send keys to or kill a live session to check a change. Run Zellij against its own directories under a scratch path, the way `scripts/tests/eof_guard_e2e.py` does:
+
+- Set `ZELLIJ_CONFIG_DIR`, `XDG_CACHE_HOME` and `ZELLIJ_SOCKET_DIR` under the scratch path, and drop `ZELLIJ`, `ZELLIJ_SESSION_NAME`, `ZELLIJ_PANE_ID` and `GUAKE_TAB_UUID` inherited from the surrounding terminal.
+- Keep the socket directory path under 80 characters; Unix socket paths have a length limit.
+- Start each session in a pseudo-terminal under `timeout`. To finish, run `zellij kill-all-sessions -y` and `zellij delete-all-sessions -y -f` with that same environment, so only the isolated server is affected, then confirm no Zellij process of the scratch path is left.
+- To see what a resurrected pane will run, read the recorded command in `$XDG_CACHE_HOME/zellij/contract_version_1/session_info/<session>/session-layout.kdl`.
+
 ## Rust prerequisite
 
 The installer builds the plugin locally. It requires Rust, Cargo, and the `wasm32-wasip1` target. Zellij 0.44.3 documents the older target name `wasm32-wasi`; current Rust toolchains provide its WASI Preview 1 replacement as `wasm32-wasip1`, which is the target used by this repository.
