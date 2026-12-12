@@ -36,6 +36,20 @@ python3 scripts/tests/test_grant_pegasus_eof_guard_permission.py
 python3 scripts/tests/eof_guard_e2e.py plugins/pegasus-eof-guard/target/wasm32-wasip1/release/pegasus-eof-guard.wasm <scratch dir>
 ```
 
+## Leaving claude in a resurrected pane
+
+Zellij records the command running in each pane. When a session that had ended is attached again, it is resurrected and every recorded command comes back as a suspended command pane (`<ENTER> run, <ESC> drop to shell, <Ctrl-c> exit`). A command pane is not a shell: when its command ends, Zellij holds the pane with `EXIT CODE: N` and no prompt. So leaving claude in such a pane used to leave the pane stuck on claude's "Resume this session with" message.
+
+`post_command_discovery_hook` runs `scripts/resurrect-command-hook`, which records a pane that runs `claude` as `scripts/claude-then-shell` with the same arguments. That wrapper runs claude and then replaces itself with `$SHELL`, so leaving claude returns to a working shell. Other commands are recorded unchanged. `install.sh` installs both scripts in `~/.config/zellij/scripts` before `config.kdl`.
+
+Limits: the hook path is pinned to `$HOME/.config/zellij/scripts`, like the tab-bar alias; a pane already resurrected before this change keeps its old command until the next time it is recorded. Zellij splits the hook's output on whitespace without honouring quotes, so a claude argument that contains spaces is split.
+
+Checks:
+
+```bash
+python3 scripts/tests/test_resurrect_command_hook.py
+```
+
 ## Rust prerequisite
 
 The installer builds the plugin locally. It requires Rust, Cargo, and the `wasm32-wasip1` target. Zellij 0.44.3 documents the older target name `wasm32-wasi`; current Rust toolchains provide its WASI Preview 1 replacement as `wasm32-wasip1`, which is the target used by this repository.

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Pane command for a resurrected claude pane: run claude, then replace this
+# process with the user's shell, so that the pane stays a working shell
+# instead of a held pane that shows claude's exit code.
+claude "$@"
+exec "${SHELL:-/bin/bash}"

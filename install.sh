@@ -232,6 +232,13 @@ if [ ! -f "$repo_root/config/config.kdl" ]; then
     exit 1
 fi
 
+for pane_script in "$repo_root"/config/scripts/*; do
+    if [ ! -x "$pane_script" ]; then
+        printf 'Missing or non-executable pane script: %s\n' "$pane_script" >&2
+        exit 1
+    fi
+done
+
 if [ ! -d "$repo_root/themes" ]; then
     printf 'Missing source themes directory: %s\n' "$repo_root/themes" >&2
     exit 1
@@ -306,6 +313,16 @@ if [ "$dry_run" -eq 1 ]; then
 else
     "$eof_guard_granter" --cache "$permissions_cache" --plugin-path "$eof_guard_target"
 fi
+
+# The pane scripts go in before config.kdl, whose post_command_discovery_hook
+# runs one of them every time Zellij serializes a session.
+while IFS= read -r -d '' pane_script; do
+    pane_script_target=$target_dir/scripts/${pane_script##*/}
+    install_file "$pane_script" "$pane_script_target"
+    if [ "$link_mode" -eq 0 ]; then
+        run chmod 755 "$pane_script_target"
+    fi
+done < <(find "$repo_root/config/scripts" -type f -print0 | sort -z)
 
 install_file "$repo_root/config/config.kdl" "$target_dir/config.kdl"
 

@@ -542,6 +542,11 @@ theme_dir "/home/serg/.config/zellij/themes"
 //
 // post_command_discovery_hook "echo $RESURRECT_COMMAND | sed <your_regex_here>"
 
+// A resurrected pane that ran claude runs it through claude-then-shell, so
+// leaving claude returns to a shell instead of a pane held on its exit code.
+// install.sh puts both scripts in ~/.config/zellij/scripts.
+post_command_discovery_hook "\"$HOME/.config/zellij/scripts/resurrect-command-hook\""
+
 // Number of async worker tasks to spawn per active client.
 //
 // Allocating few tasks may result in resource contention and lags. Small values (around 4) should

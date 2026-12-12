@@ -1,0 +1,45 @@
+#!/bin/sh
+# Zellij post_command_discovery_hook.
+#
+# Zellij records the command running in each pane and, when a session is
+# resurrected, starts that command as a command pane: when it ends, the pane
+# is held with "EXIT CODE: N" instead of returning to a shell. A pane that runs
+# claude is therefore recorded as claude-then-shell, which runs claude and then
+# leaves an interactive shell in the pane. Every other command is unchanged.
+#
+# Zellij splits this hook's output on whitespace and does not honour quotes,
+# so the output is a plain command followed by its arguments.
+
+wrapper="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/claude-then-shell"
+command=$RESURRECT_COMMAND
+
+# Split into words the way Zellij does, without expanding globs.
+set -f
+# shellcheck disable=SC2086
+set -- $command
+first=${1-}
+
+# While claude-then-shell runs, Zellij sees its interpreter first.
+case "$first" in
+    bash | */bash | sh | */sh)
+        case "${2-}" in
+            */claude-then-shell)
+                shift
+                first=$1
+                ;;
+        esac
+        ;;
+esac
+
+case "$first" in
+    claude | */claude | claude-then-shell | */claude-then-shell)
+        shift
+        printf '%s' "$wrapper"
+        for argument in "$@"; do
+            printf ' %s' "$argument"
+        done
+        ;;
+    *)
+        printf '%s' "$command"
+        ;;
+esac
