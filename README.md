@@ -36,6 +36,10 @@ python3 scripts/tests/test_grant_pegasus_eof_guard_permission.py
 python3 scripts/tests/eof_guard_e2e.py plugins/pegasus-eof-guard/target/wasm32-wasip1/release/pegasus-eof-guard.wasm <scratch dir>
 ```
 
+## New tabs open in the home directory
+
+`Ctrl t` then `n`, and `Ctrl b` then `c`, open the new tab with the built-in `default` layout and `cwd "/home/serg"`. A plain `NewTab` uses the session's `new_tab_template`, and a resurrected session keeps the template it was serialized with: when that template carries `pane cwd="/"`, the absolute path wins over `default_cwd` and over a `cwd` given with the action, so every new tab opened in `/`. Naming the layout skips the stored template. The home path is pinned, like the tab-bar alias.
+
 ## Leaving claude in a resurrected pane
 
 Zellij records the command running in each pane. When a session that had ended is attached again, it is resurrected and every recorded command comes back as a suspended command pane (`<ENTER> run, <ESC> drop to shell, <Ctrl-c> exit`). A command pane is not a shell: when its command ends, Zellij holds the pane with `EXIT CODE: N` and no prompt. So leaving claude in such a pane used to leave the pane stuck on claude's "Resume this session with" message.
